@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HA SERVICES | Access Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            background-color: #030712; 
+            color: white; 
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .bg-grid {
+            background-size: 50px 50px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            position: fixed; inset: 0; z-index: -2;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+        }
+
+        .bg-glow {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 30% 50%, rgba(29, 78, 216, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 80%, rgba(88, 28, 135, 0.1) 0%, transparent 50%);
+            filter: blur(60px); z-index: -1;
+            animation: pulseGlow 10s infinite alternate;
+        }
+
+        @keyframes pulseGlow { 0% { opacity: 0.8; } 100% { opacity: 1; transform: scale(1.1); } }
+
+        .animate-slide-up {
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0; transform: translateY(20px);
+        }
+        
+        @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+
+        .glow-blue { text-shadow: 0 0 30px rgba(37, 99, 235, 0.6); }
+        
+        .card-glass { 
+            background: rgba(255, 255, 255, 0.02); 
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .input-style {
+            background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease; color: white;
+        }
+
+        .input-style:focus {
+            border-color: #3b82f6; background: rgba(0, 0, 0, 0.6);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); outline: none;
+        }
+
+        .btn-blue { background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); transition: all 0.3s ease; border: 1px solid #3b82f6; }
+        .btn-red { background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); transition: all 0.3s ease; border: 1px solid #ef4444; }
+
+        .btn-blue:hover, .btn-red:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        .hidden { display: none !important; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-6" onload="checkSession()">
+    
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <div id="auth-section" class="w-full max-w-md animate-slide-up">
+        <div class="text-center mb-10">
+            <h1 class="text-6xl font-black italic mb-2 glow-blue tracking-tighter text-blue-500 uppercase">HA SERVICES</h1>
+            <p class="text-blue-400 uppercase tracking-[0.4em] text-[10px] font-bold">Secure Access System</p>
+        </div>
+
+        <div id="login-form" class="card-glass p-8 sm:p-10 rounded-3xl">
+            <h2 class="text-2xl font-bold mb-8 text-white">Sign In</h2>
+            <div class="space-y-5">
+                <input type="text" id="login-user" placeholder="Username" class="input-style w-full p-4 rounded-xl text-sm">
+                <input type="password" id="login-pass" placeholder="Password" class="input-style w-full p-4 rounded-xl text-sm">
+                <div class="flex items-center gap-3 pl-1">
+                    <input type="checkbox" id="remember-me" class="w-4 h-4 rounded bg-black/50 text-blue-600 cursor-pointer">
+                    <label for="remember-me" class="text-xs text-gray-400 cursor-pointer hover:text-white transition-colors">Remember my session</label>
+                </div>
+                <button onclick="handleLogin()" class="btn-blue w-full py-4 rounded-xl font-bold uppercase tracking-widest text-sm mt-2">Enter Terminal</button>
+            </div>
+            <p class="mt-8 text-center text-xs text-gray-500">New operative? <button onclick="toggleAuth(true)" class="text-blue-400 font-bold hover:underline">Redeem Key</button></p>
+        </div>
+
+        <div id="register-form" class="card-glass p-8 sm:p-10 rounded-3xl hidden">
+            <h2 class="text-2xl font-bold mb-8 text-blue-400 text-center">Create Identity</h2>
+            <div class="space-y-4">
+                <input type="text" id="reg-user" placeholder="Username" class="input-style w-full p-4 rounded-xl text-sm">
+                <input type="password" id="reg-pass" placeholder="Password" class="input-style w-full p-4 rounded-xl text-sm">
+                <input type="text" id="reg-discord" placeholder="Discord ID (Your Discord ID)" class="input-style w-full p-4 rounded-xl text-sm">
+                <div class="pt-4 border-t border-white/10">
+                    <input type="text" id="reg-code" placeholder="HA-XXXX-XXXX" class="input-style w-full p-4 rounded-xl text-sm text-center font-mono uppercase">
+                </div>
+                <button onclick="handleRegister()" class="btn-blue w-full py-4 rounded-xl font-bold uppercase tracking-widest text-sm mt-2">Initialize Account</button>
+            </div>
+            <p class="mt-8 text-center text-xs text-gray-500">Already registered? <button onclick="toggleAuth(false)" class="text-blue-400 font-bold hover:underline">Log in</button></p>
+        </div>
+    </div>
+    
+    <div id="dashboard-section" class="w-full max-w-6xl hidden">
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-10 gap-4 px-2">
+            <div>
+                <h1 class="text-4xl font-black italic glow-blue text-blue-500 uppercase tracking-tighter">HA CONTROL PANEL</h1>
+                <div class="flex items-center gap-3 mt-2">
+                    <span class="text-gray-400 text-xs uppercase tracking-widest font-bold" id="welcome-msg">Session Active</span>
+                    <span class="bg-blue-500/20 border border-blue-500/40 text-blue-400 px-3 py-1 rounded-full text-[10px] font-bold" id="user-role-badge">PREMIUM</span>
+                </div>
+            </div>
+            <button onclick="logout()" class="text-gray-400 hover:text-white text-xs font-bold border border-white/10 px-6 py-3 rounded-xl hover:bg-white/5 bg-black/20 uppercase tracking-widest">Logout</button>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 animate-slide-up">
+            <div id="card-trigger-finder" class="card-glass p-8 rounded-3xl border-t-2 border-blue-600 shadow-lg"></div>
+
+            <div id="card-admin" class="card-glass p-8 rounded-3xl border-t-2 border-purple-600 hidden space-y-6">
+                <div>
+                    <h3 class="font-bold text-lg text-purple-400 uppercase italic mb-4">Key Generator</h3>
+                    <button onclick="generateKey()" class="w-full bg-purple-600 py-3 rounded-xl font-black text-xs uppercase tracking-widest mb-3 hover:bg-purple-500 transition-all">Create License</button>
+                    <input type="text" id="generated-key" readonly class="w-full bg-black/60 border border-purple-500/30 text-center text-sm p-3 rounded-xl text-purple-300 font-mono" placeholder="---">
+                </div>
+                <div class="pt-6 border-t border-white/5">
+                    <h3 class="font-bold text-lg text-red-500 uppercase italic mb-4">Identity Revocation</h3>
+                    <input type="text" id="delete-discord-id" placeholder="Target Discord ID" class="input-style w-full p-3 rounded-xl text-xs mb-3">
+                    <button onclick="handleDeleteByID()" class="w-full btn-red py-3 rounded-xl font-black text-xs uppercase tracking-widest">Terminate Access</button>
+                </div>
+            </div>
+
+            <div id="card-admin-users" class="card-glass p-8 rounded-3xl border-t-2 border-emerald-500 hidden md:col-span-3">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="font-bold text-xl text-emerald-400 uppercase italic tracking-widest">Active Operatives <span id="total-users-count" class="ml-2 opacity-50 font-mono text-sm">[0]</span></h3>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-white/5">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-black/60 text-gray-500 uppercase text-[10px] tracking-widest">
+                            <tr>
+                                <th class="px-6 py-4">Identity</th>
+                                <th class="px-6 py-4">Discord ID</th>
+                                <th class="px-6 py-4">IP Network</th>
+                                <th class="px-6 py-4 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table-body" class="divide-y divide-white/5 text-gray-300"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CORE LOGIC ---
+        async function checkSession() {
+            initDB();
+            const session = localStorage.getItem('ha_session');
+            if (session) {
+                const data = JSON.parse(session);
+                await processLogin(data.user, data.pass, false);
+            }
+        }
+
+        function initDB() {
+            if (!localStorage.getItem('ha_keys')) localStorage.setItem('ha_keys', JSON.stringify([]));
+            if (!localStorage.getItem('ha_users')) localStorage.setItem('ha_users', JSON.stringify({}));
+        }
+
+        async function getRealIP() {
+            try {
+                const res = await fetch('https://api.ipify.org?format=json');
+                const data = await res.json();
+                return data.ip;
+            } catch { return "127.0.0.1"; }
+        }
+
+        function toggleAuth(showRegister) {
+            document.getElementById('login-form').classList.toggle('hidden', showRegister);
+            document.getElementById('register-form').classList.toggle('hidden', !showRegister);
+        }
+
+        // --- HANDLERS ---
+        async function handleRegister() {
+            const user = document.getElementById('reg-user').value.trim();
+            const pass = document.getElementById('reg-pass').value;
+            const discordID = document.getElementById('reg-discord').value.trim();
+            const code = document.getElementById('reg-code').value.toUpperCase().trim();
+
+            if (!user || !pass || !discordID || !code) return alert("All sectors required.");
+
+            let keys = JSON.parse(localStorage.getItem('ha_keys'));
+            let users = JSON.parse(localStorage.getItem('ha_users'));
+
+            if (users[user]) return alert("Identity exists.");
+
+            const keyIndex = keys.indexOf(code);
+            if (keyIndex > -1) {
+                const ip = await getRealIP();
+                keys.splice(keyIndex, 1);
+                localStorage.setItem('ha_keys', JSON.stringify(keys));
+                
+                users[user] = { password: pass, discord: discordID, ip: ip, hwid: "UNBOUND" };
+                localStorage.setItem('ha_users', JSON.stringify(users));
+                
+                alert("Account initialized.");
+                toggleAuth(false);
+            } else alert("Invalid Key.");
+        }
+
+        async function handleLogin() {
+            const user = document.getElementById('login-user').value.trim();
+            const pass = document.getElementById('login-pass').value;
+            await processLogin(user, pass, true);
+        }
+
+        async function processLogin(user, pass, anim) {
+            let users = JSON.parse(localStorage.getItem('ha_users'));
+            let auth = false, admin = false;
+
+            if (user === "admin" && pass === "3002Matias0514") { auth = true; admin = true; }
+            else if (users[user] && users[user].password === pass) {
+                auth = true;
+                users[user].ip = await getRealIP();
+                localStorage.setItem('ha_users', JSON.stringify(users));
+            }
+
+            if (auth) {
+                if (document.getElementById('remember-me')?.checked) 
+                    localStorage.setItem('ha_session', JSON.stringify({user, pass}));
+
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('dashboard-section').classList.remove('hidden');
+                document.getElementById('welcome-msg').innerText = `Operative: ${user}`;
+                renderDashboard(admin);
+            } else if(anim) alert("Auth failed.");
+        }
+
+        // --- ADMIN FUNCTIONS (DELETE) ---
+        function handleDeleteByID() {
+            const targetID = document.getElementById('delete-discord-id').value.trim();
+            if(!targetID) return alert("Enter Discord ID.");
+            
+            if(confirm(`Are you sure you want to terminate access for Discord ID: ${targetID}?`)) {
+                deleteUserLogic(targetID);
+            }
+        }
+
+        function deleteUserLogic(discordID) {
+            let users = JSON.parse(localStorage.getItem('ha_users'));
+            let found = false;
+
+            for (let username in users) {
+                if (users[username].discord === discordID) {
+                    delete users[username];
+                    found = true;
+                    break;
+                }
+            }
+
+            if (found) {
+                localStorage.setItem('ha_users', JSON.stringify(users));
+                alert("Identity terminated.");
+                populateUserTable(); // Refresh table
+                document.getElementById('delete-discord-id').value = "";
+            } else {
+                alert("No operative found with this Discord ID.");
+            }
+        }
+
+        function deleteFromTable(username, discordID) {
+            if(confirm(`Terminate identity: ${username} (ID: ${discordID})?`)) {
+                let users = JSON.parse(localStorage.getItem('ha_users'));
+                delete users[username];
+                localStorage.setItem('ha_users', JSON.stringify(users));
+                populateUserTable();
+            }
+        }
+
+        // --- UI RENDERING ---
+        function renderDashboard(isAdmin) {
+            document.getElementById('card-trigger-finder').innerHTML = `
+                <h3 class="font-black text-2xl text-white uppercase italic mb-4">Trigger Finder v2.0</h3>
+                <p class="text-gray-400 text-sm mb-6 leading-relaxed">Authorized build by Matykke.</p>
+                <div class="bg-black/40 border border-white/5 p-4 rounded-xl text-[10px] font-mono text-blue-300 mb-6 space-y-1">
+                    <p>STATUS: VERIFIED</p><p>ACCESS: LIFETIME</p>
+                </div>
+                <a href="scanner.py" download class="block w-full text-center btn-blue py-4 rounded-xl font-black text-xs uppercase tracking-widest shadow-blue-900/40 shadow-xl">Download Core</a>
+            `;
+
+            if (isAdmin) {
+                document.getElementById('card-admin').classList.remove('hidden');
+                document.getElementById('card-admin-users').classList.remove('hidden');
+                populateUserTable();
+            }
+        }
+
+        function populateUserTable() {
+            const users = JSON.parse(localStorage.getItem('ha_users'));
+            const tableBody = document.getElementById('user-table-body');
+            let count = 0; tableBody.innerHTML = '';
+
+            for (const [name, data] of Object.entries(users)) {
+                count++;
+                tableBody.innerHTML += `
+                    <tr class="hover:bg-white/5 transition-colors">
+                        <td class="px-6 py-4 font-bold text-white">${name}</td>
+                        <td class="px-6 py-4 font-mono text-blue-400 text-xs">${data.discord}</td>
+                        <td class="px-6 py-4 text-emerald-400 font-mono text-[10px]">${data.ip}</td>
+                        <td class="px-6 py-4 text-center">
+                            <button onclick="deleteFromTable('${name}', '${data.discord}')" class="text-red-500 hover:text-red-400 transition-all p-2 bg-red-500/10 rounded-lg border border-red-500/20">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }
+            document.getElementById('total-users-count').innerText = `[${count}]`;
+            if (count === 0) tableBody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-gray-500 italic">No operatives registered.</td></tr>`;
+        }
+
+        function generateKey() {
+            const k = `HA-${Math.random().toString(36).substring(2,6).toUpperCase()}-${Math.random().toString(36).substring(2,6).toUpperCase()}`;
+            let keys = JSON.parse(localStorage.getItem('ha_keys'));
+            keys.push(k);
+            localStorage.setItem('ha_keys', JSON.stringify(keys));
+            document.getElementById('generated-key').value = k;
+        }
+
+        function logout() { localStorage.removeItem('ha_session'); location.reload(); }
+    </script>
+</body>
+</html>
